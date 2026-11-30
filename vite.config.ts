@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 
 // Google Analytics (GA4), on both pages, in production builds only: `npm run dev` never reports itself as traffic.
 // VITE_GA_ID overrides the stream; an empty one (VITE_GA_ID= npm run build) builds without it.
-const DEFAULT_GA_ID = 'G-WNEZNX72R3';
+const DEFAULT_GA_ID = 'G-HY5NSWHT2M';
 
 // page_location is given without the fragment: a #share= link carries a whole progression there, and that is the
 // user's, not Google's. The address is otherwise the page's own (?mode= views stay apart).
