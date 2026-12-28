@@ -38,6 +38,8 @@ export interface Listening {
   resume: () => void;
   /** The input level control: gain before the detectors, in dB (SPEC §9.2). */
   setGainDb: (db: number) => void;
+  /** Play the mic back to the player (SPEC §9.2 *Hear*), for headphones only: through speakers it feeds back. */
+  setMonitor: (on: boolean) => void;
   /** Retune the analysis window when the instrument changes (issues/064). */
   setConcertLowMidi: (concertLowMidi: number | null) => void;
 }
@@ -96,9 +98,11 @@ export async function startListening(onFrame: (h: Heard) => void, opts: ListenOp
 
   const stream = await navigator.mediaDevices.getUserMedia({
     // Echo cancellation off: it can colour tone through speakers; the app's echo guard handles its own sounds (SPEC §3.3).
-    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    // The shortest input buffer the device allows, for *Hear* (a wish: browsers without `latency` ignore it).
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, latency: { ideal: 0 } } as MediaTrackConstraints,
   });
-  const ctx = new AudioContext();
+  // The smallest output buffer too: half Chrome's 'interactive' default on a Mac.
+  const ctx = new AudioContext({ latencyHint: 0 });
   // Not awaited: with no user gesture yet (an open straight into Tune) the browser may hold the audio, and resume()
   // would wait for one. The caller hears about it (`onAudioState`) and resumes on the first gesture.
   const report = () => options.onAudioState?.(ctx.state === 'running');
@@ -112,6 +116,13 @@ export async function startListening(onFrame: (h: Heard) => void, opts: ListenOp
   let { fftSize, minHz } = analysisWindow(ctx.sampleRate, concertLow);
   analyser.fftSize = fftSize;
   source.connect(gain).connect(analyser);
+  // *Hear*: the mic, after the input level, to the output; silent until switched on. Mixed to mono, so an interface with
+  // the mic on one channel is heard in both ears.
+  const monitor = ctx.createGain();
+  monitor.gain.value = 0;
+  monitor.channelCount = 1;
+  monitor.channelCountMode = 'explicit';
+  gain.connect(monitor).connect(ctx.destination);
   let buf = new Float32Array(analyser.fftSize);
   const onsets = new OnsetDetector();
   const notes = new NoteTracker();
@@ -167,6 +178,7 @@ export async function startListening(onFrame: (h: Heard) => void, opts: ListenOp
     stop,
     resume,
     setGainDb: (db) => gain.gain.setTargetAtTime(10 ** (db / 20), ctx.currentTime, 0.02),
+    setMonitor: (on) => monitor.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.02), // eased: no click
     setConcertLowMidi: applyWindow,
   };
 }

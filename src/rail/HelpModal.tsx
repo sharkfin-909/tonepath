@@ -94,6 +94,7 @@ export function HelpModal({ mode, onClose, onShortcuts }: { mode: Mode; onClose:
         <ul>
           <li>Allow the microphone when asked. The tuner shows the note you play and how far off it is — green when you're within 15 cents.</li>
           <li>Set the input level (in) so playing pushes the meter past the white mark and silence stays below it.</li>
+          <li>Wearing headphones? Switch on hear to hear your mic along with the chords. Leave it off with speakers, or it will howl. Wired headphones have the least delay.</li>
           <li>The notes you play light up on the hex.</li>
         </ul>
       </section>
