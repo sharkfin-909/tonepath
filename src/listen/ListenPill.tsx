@@ -1,5 +1,5 @@
 // 🎤 Listen (SPEC §9.2): no button of its own — on while `auto` (the mode listens: Tune, Improvise; SPEC §3.0). On:
-// the mic is read every frame; a pill portalled to the row's left end shows the input level control and meter, and —
+// the mic is read every frame; a pill portalled to the row's left end shows the input level control and meter and *Hear*, and —
 // portalled into the row's middle — the tuner shows the note being played (written pitch, spelled by `nameOf`) and how
 // far off it is. Each played note goes to `onNote`. Where the mic can't be used, or the browser holds the audio until a
 // gesture, the tuner's place says so instead (and the first click or key resumes it).
@@ -55,6 +55,24 @@ export function ListenPill({ onHeard, nameOf, onNote, auto = false, tunerSlot = 
     listening.current?.setGainDb(db);
     writeDevice(localStorage, { micGainDb: db });
   };
+  /**
+   * *Hear*: the player hears the mic (headphones). Kept across modes but never stored, and off again when an audio device
+   * comes or goes: headphones unplugged, the mic would feed back through the speakers.
+   */
+  const [hear, setHear] = useState(false);
+  useEffect(() => {
+    listening.current?.setMonitor(hear);
+  }, [hear, on]);
+  useEffect(() => {
+    const devices = navigator.mediaDevices;
+    if (!hear || !devices) return;
+    const off = () => {
+      listening.current?.setMonitor(false);
+      setHear(false);
+    };
+    devices.addEventListener('devicechange', off);
+    return () => devices.removeEventListener('devicechange', off);
+  }, [hear]);
   const lastMidi = useRef<number | null>(null);
   const report = useRef(onHeard);
   report.current = onHeard;
@@ -163,6 +181,20 @@ export function ListenPill({ onHeard, nameOf, onNote, auto = false, tunerSlot = 
           <span className="listen-meter-fill" style={{ width: `${Math.round(meter * 100)}%` }} />
           <span className="listen-meter-mark" style={{ left: `${Math.round(mark * 100)}%` }} />
         </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={hear}
+          aria-label="Hear the mic"
+          className={hear ? 'switch chip listen-hear on' : 'switch chip listen-hear'}
+          title={hear ? 'Stop hearing your mic' : 'Hear your mic. Headphones only: through speakers it will howl'}
+          onClick={() => setHear(!hear)}
+        >
+          <span className="pill-label">Hear</span>
+          <span className="switch-track" aria-hidden>
+            <span className="switch-knob" />
+          </span>
+        </button>
       </div>,
       levelsSlot,
     )}
