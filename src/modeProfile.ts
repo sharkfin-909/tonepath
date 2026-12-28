@@ -21,6 +21,8 @@ export interface ModeProfile {
   listens: boolean;
   /** The transport bar and the playhead (SPEC §3.7). */
   transport: boolean;
+  /** Starting the transport counts in one bar first (SPEC §3.7): the modes you practise in, not edit progression. */
+  countIn: boolean;
 
   // ——— What edits ———
   /** Write etude: the melody (entry, lengths, Rest, delete, nudge, step-play, Clear). */
@@ -96,6 +98,7 @@ export function modeProfile(
     running,
     listens: tune || improvise,
     transport,
+    countIn: transport && !progression,
     editsMelody: write,
     editsForm: progression && !running && !locked,
     needsChords: write || read,

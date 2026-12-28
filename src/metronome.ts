@@ -54,3 +54,15 @@ export function metronomeEvents(meter: Meter, slots: { index: number; start: num
   for (const s of slots) if (s.start < end) at(s.start).slot = s.index;
   return [...byTick.values()].sort((a, b) => a.tick - b.tick);
 }
+
+/**
+ * The count-in: the beats of the one bar before `startTick` (ticks may be negative). They keep the form's own beats, so
+ * a start on a split bar's second chord is counted "3 4 1 2", the accent still on the bar's first beat.
+ */
+export function countInBeats(meter: Meter, startTick: number): { tick: number; accent: boolean }[] {
+  const beat = beatTicks(meter);
+  const bar = barTicks(meter);
+  const out: { tick: number; accent: boolean }[] = [];
+  for (let t = Math.ceil((startTick - bar) / beat) * beat; t < startTick; t += beat) out.push({ tick: t, accent: t % bar === 0 });
+  return out;
+}

@@ -1,7 +1,7 @@
 // The transport in React (SPEC §3.7): the tempo and click sound (device settings), Loop (the session's),
 // the looped bars as a slot range, and the metronome run on the audio clock while the session says it runs.
 // The session's current slot is the one playhead: the run announces each slot (`onSlot` → the session), and any
-// fresh run — started, rewound (`restart()`), or after a change of tempo, sound or form — begins on it.
+// fresh run — started (after a bar's count-in, where the mode has one), rewound (`restart()`), or after a change of tempo, sound or form — begins on it.
 // The timing logic — lookahead, loop, end — is `metronomeRun.ts`; this is its adapter.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { audioNow, playClick, unlockAudio, type ClickSound } from './audio';
@@ -65,8 +65,13 @@ export function useTransport(o: TransportOptions): Transport {
 
   const running = profile.running;
   const { meter } = view;
+  /** Started from a stop, its first chord not reached yet: a run now counts in (a later rewind or tempo change doesn't). */
+  const countIn = useRef(true);
   useEffect(() => {
-    if (!running) return;
+    if (!running) {
+      countIn.current = true;
+      return;
+    }
     unlockAudio();
     const run = startMetronomeRun({
       clock: audioClock,
@@ -75,9 +80,13 @@ export function useTransport(o: TransportOptions): Transport {
       end: form.end,
       bpm,
       startSlot: live.current.slot,
+      countIn: live.current.profile.countIn && countIn.current,
       loop: () => live.current.loop,
       onClick: (accent, at) => playClick(sound, accent, at),
-      onSlot: (i) => live.current.onSlot(i),
+      onSlot: (i) => {
+        countIn.current = false;
+        live.current.onSlot(i);
+      },
       onEnd: () => live.current.onEnd(),
     });
     return run.stop;
