@@ -1,10 +1,10 @@
 // A metronome run (SPEC §3.7): from a slot, clicks every beat (scheduled ~120 ms ahead on the clock, so the beat stays
 // steady whatever the main thread does) and announces each slot as it starts; at the form's end it wraps (Loop, asked
-// each time round) or ends. Plain logic against a `Clock` seam: the app's adapter is the audio clock and timers
+// each time round) or ends. It may count in first: a bar of clicks before the starting slot. Plain logic against a `Clock` seam: the app's adapter is the audio clock and timers
 // (`useTransport`), the tests' a fake clock.
 
-import type { Meter } from './form';
-import { metronomeEvents, secondsPerTick } from './metronome';
+import { barTicks, type Meter } from './form';
+import { countInBeats, metronomeEvents, secondsPerTick } from './metronome';
 
 /** Time in seconds; `at` runs a callback at a clock time, `every` repeats one; both return a cancel. */
 export interface Clock {
@@ -21,6 +21,8 @@ export interface MetronomeRunOptions {
   end: number;
   bpm: number;
   startSlot: number;
+  /** Click one bar before the starting slot (not again when the form wraps). */
+  countIn?: boolean;
   /** Read at the form's end: wrap (true) or end. */
   loop: () => boolean;
   /** A click to sound at clock time `at` (scheduled ahead). */
@@ -37,7 +39,7 @@ export interface MetronomeRun {
 
 export const LOOKAHEAD_S = 0.12;
 export const PUMP_MS = 25;
-/** The first beat sounds this long after starting (time to schedule it). */
+/** The first beat (the count-in's, if any) sounds this long after starting (time to schedule it). */
 export const LEAD_S = 0.06;
 
 export function startMetronomeRun(o: MetronomeRunOptions): MetronomeRun {
@@ -46,7 +48,9 @@ export function startMetronomeRun(o: MetronomeRunOptions): MetronomeRun {
   if (events.length === 0 || end <= 0) return { stop: () => {} };
   const spt = secondsPerTick(o.bpm, o.meter);
   const startTick = o.slots.find((s) => s.index === o.startSlot)?.start ?? 0;
-  const t0 = clock.now() + LEAD_S; // the clock time of `startTick`
+  const count = o.countIn ? countInBeats(o.meter, startTick) : [];
+  const t0 = clock.now() + LEAD_S + (o.countIn ? barTicks(o.meter) * spt : 0); // the clock time of `startTick`
+  let counted = 0; // count-in beats scheduled
   let i = Math.max(0, events.findIndex((e) => e.tick >= startTick));
   let lap = 0; // completed passes through the form (Loop)
   let stopped = false; // stop() was called: nothing more happens
@@ -56,6 +60,10 @@ export function startMetronomeRun(o: MetronomeRunOptions): MetronomeRun {
 
   const pump = () => {
     if (stopped || finished) return;
+    while (counted < count.length && clock.now() + LOOKAHEAD_S > at(count[counted].tick)) {
+      const c = count[counted++];
+      o.onClick(c.accent, at(c.tick));
+    }
     while (clock.now() + LOOKAHEAD_S > at(i < events.length ? events[i].tick : end)) {
       if (i >= events.length) {
         if (!o.loop()) {

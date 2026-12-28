@@ -53,6 +53,10 @@ describe('mode profile', () => {
     expect(MODES.filter((m) => modeProfile(m).editsForm)).toEqual(['progression']); // the chords: edit progression's alone
   });
 
+  it('the transport counts in a bar in the modes you practise in, not in edit progression', () => {
+    expect(MODES.filter((m) => modeProfile(m, false, 'time').countIn)).toEqual(['grid', 'improvise', 'read']);
+  });
+
   it("each mode's own header group: the editing pill, the form group (stopped), the transport bar and its loop pickers", () => {
     expect(MODES.filter((m) => modeProfile(m).editPill)).toEqual(['write']);
     expect(MODES.filter((m) => modeProfile(m).formGroup)).toEqual(['progression']);

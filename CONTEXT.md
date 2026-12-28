@@ -82,6 +82,8 @@ Tonepath is a practice-etude tool: a chord-bar form with in-slot standard notati
 
 - **Transport** — the bar that runs the form in time in Improvise and Read etude: tempo, click sound, rewind, start / stop, Loop (tempo, sound and Loop shared device settings). It *is* the metronome: each chord lasts its length at the tempo, clicks on the beat, *Accompaniment* at each change. No note-driven advance. **Targets** — the upcoming chord's chord tones, ringed on the hex while it ran; switched off in both improvs (no next-chord hinting).
   _Avoid_: metronome switch (gone), advance rule / note count (dropped with Practice).
+- **Count-in** — the bar of clicks before the starting chord when the transport is started in grid improv, ins improv or ins read (not edit progression; not again on Loop or a rewind while running).
+
 - **Looped bars** — the transport over just some bars: the bar selection, picked by bar numbers in Improvise or Read etude (⇧ extends; a looped bar again, Esc or the chip's × goes back to the whole form) or carried from Write etude. Loop, the targets and rewind stay within them (a **slot range**, `transport.ts`).
 - **Mic intake** — what becomes of each note start the mic hears: **played** (it lights the hex in Tune and in Improvise while stopped, and brings a waiting *Accompaniment* sound) or **ignored** (the app's own sounds, under the echo guard) (`micIntake.ts`).
 - **Metronome run** — the transport's engine, from a slot: clicks on the beat, slots announced on time, wrap (Loop) or end; it runs against a **clock** (the audio clock in the app, a fake one in tests) (`metronomeRun.ts`).

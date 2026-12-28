@@ -43,7 +43,7 @@ function fakeClock() {
 }
 
 /** 4/4, two one-bar slots (8 beats), at 120 bpm: a beat is 0.5 s, a bar 2 s. */
-const setup = (more: { loop?: boolean; startSlot?: number } = {}) => {
+const setup = (more: { loop?: boolean; startSlot?: number; countIn?: boolean } = {}) => {
   const { clock, advance } = fakeClock();
   const clicks: { accent: boolean; at: number }[] = [];
   const slots: { index: number; t: number }[] = [];
@@ -55,6 +55,7 @@ const setup = (more: { loop?: boolean; startSlot?: number } = {}) => {
     end: 8 * q,
     bpm: 120,
     startSlot: more.startSlot ?? 0,
+    countIn: more.countIn,
     loop: () => more.loop ?? true,
     onClick: (accent, at) => clicks.push({ accent, at }),
     onSlot: (index) => slots.push({ index, t: clock.now() }),
@@ -104,6 +105,24 @@ describe('metronome run', () => {
     m.advance(0.2);
     expect(m.slots.map((s) => s.index)).toEqual([1]);
     expect(m.clicks[0].accent).toBe(true);
+  });
+
+  it('count-in: a bar of clicks first, the starting slot after it; not again when the form wraps', () => {
+    const m = setup({ countIn: true });
+    m.advance(1.9);
+    expect(m.clicks.map((c) => [+(c.at - LEAD_S).toFixed(3), c.accent])).toEqual([[0, true], [0.5, false], [1, false], [1.5, false]]);
+    expect(m.slots).toEqual([]);
+    m.advance(4.6); // the bar's count, the form (4 s), and into its second time round
+    expect(m.slots.map((s) => [s.index, +(s.t - LEAD_S).toFixed(3)])).toEqual([[0, 2], [1, 4], [0, 6]]);
+  });
+
+  it('stopped during the count-in: no slot is reached', () => {
+    const m = setup({ countIn: true });
+    m.advance(1);
+    m.run.stop();
+    const n = m.clicks.length;
+    m.advance(10);
+    expect([m.clicks.length, m.slots.length]).toEqual([n, 0]);
   });
 
   it('stop: nothing more happens (no slots, no end)', () => {
